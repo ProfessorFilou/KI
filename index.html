@@ -318,6 +318,58 @@
     .bubble pre code { background: none; padding: 0; }
     .bubble strong { font-weight: 600; }
 
+    /* Code blocks with header + copy */
+    .code-block {
+      margin: 0.7rem 0;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      background: color-mix(in srgb, var(--bg) 80%, black);
+    }
+    .code-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.35rem 0.65rem;
+      background: var(--surface-2);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.68rem;
+      color: var(--text-muted);
+    }
+    .code-lang {
+      font-family: "JetBrains Mono", ui-monospace, monospace;
+      font-weight: 500;
+      text-transform: lowercase;
+      color: var(--research);
+    }
+    .code-copy {
+      background: none;
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      font-size: 0.65rem;
+      font-weight: 500;
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s;
+    }
+    .code-copy:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+      background: var(--surface-3);
+    }
+    .code-copy.copied {
+      color: var(--success);
+      border-color: color-mix(in srgb, var(--success) 40%, transparent);
+    }
+    .code-block pre {
+      margin: 0;
+      border: none;
+      border-radius: 0;
+      background: transparent;
+    }
+
     /* Thinking block */
     .thinking-block {
       background: var(--surface-2);
@@ -753,6 +805,7 @@
     .empty.enter .chip:nth-child(2) { animation-delay: 0.48s; }
     .empty.enter .chip:nth-child(3) { animation-delay: 0.56s; }
     .empty.enter .chip:nth-child(4) { animation-delay: 0.64s; }
+    .empty.enter .chip:nth-child(5) { animation-delay: 0.72s; }
 
     @keyframes chipIn {
       from { opacity: 0; transform: translateY(10px) scale(0.95); }
@@ -1344,6 +1397,7 @@
         <p>Strukturiert · Recherche · Streaming-Quellen</p>
         <div class="suggestions">
           <button class="chip" data-q="Erkläre Quantencomputing in 4 Schritten">Quantencomputing</button>
+          <button class="chip" data-q="Schreibe eine Python-Funktion, die die Fibonacci-Zahlen bis n berechnet und erkläre sie">Code generieren</button>
           <button class="chip research" data-q="Neueste KI-Agenten Entwicklungen 2026" data-r="1">KI-Agenten 2026</button>
           <button class="chip research" data-q="https://firecrawl.dev" data-r="1">URL analysieren</button>
           <button class="chip research" data-q="SpaceX Starship aktuelle News" data-r="1">Starship News</button>
@@ -1860,6 +1914,7 @@
             <p>Strukturiert · Recherche · Streaming-Quellen</p>
             <div class="suggestions">
               <button class="chip" data-q="Erkläre Quantencomputing in 4 Schritten">Quantencomputing</button>
+              <button class="chip" data-q="Schreibe eine Python-Funktion, die die Fibonacci-Zahlen bis n berechnet und erkläre sie">Code generieren</button>
               <button class="chip research" data-q="Neueste KI-Agenten Entwicklungen 2026" data-r="1">KI-Agenten 2026</button>
               <button class="chip research" data-q="https://firecrawl.dev" data-r="1">URL analysieren</button>
               <button class="chip research" data-q="SpaceX Starship aktuelle News" data-r="1">Starship News</button>
@@ -2114,13 +2169,42 @@
     }
 
     function formatContent(text) {
-      return text
+      const blocks = [];
+      // Extract fenced code blocks first (preserve newlines inside)
+      let out = text.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+        const i = blocks.length;
+        blocks.push({ lang: (lang || "").trim(), code: code.replace(/\n$/, "") });
+        return `@@CODEBLOCK${i}@@`;
+      });
+      out = out
         .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-        .replace(/```([\s\S]*?)```/g, "<pre><code>$1</code></pre>")
         .replace(/`([^`]+)`/g, "<code>$1</code>")
         .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
         .replace(/\n/g, "<br>");
+      out = out.replace(/@@CODEBLOCK(\d+)@@/g, (_, i) => {
+        const { lang, code } = blocks[+i];
+        const escaped = code
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        const langHtml = lang
+          ? `<span class="code-lang">${lang}</span>`
+          : `<span class="code-lang">code</span>`;
+        return `<div class="code-block"><div class="code-header">${langHtml}<button type="button" class="code-copy" onclick="window.__copyCode(this)">Kopieren</button></div><pre><code>${escaped}</code></pre></div>`;
+      });
+      return out;
     }
+
+    window.__copyCode = function (btn) {
+      const pre = btn.closest(".code-block")?.querySelector("pre");
+      if (!pre) return;
+      navigator.clipboard.writeText(pre.innerText).then(() => {
+        btn.textContent = "Kopiert";
+        btn.classList.add("copied");
+        setTimeout(() => {
+          btn.textContent = "Kopieren";
+          btn.classList.remove("copied");
+        }, 1600);
+      }).catch(() => showToast("Kopieren fehlgeschlagen"));
+    };
 
     function addMessage(role, content, sources = null, thinking = null, save = true) {
       const empty = $("empty");
@@ -2342,11 +2426,13 @@
 
         const model = modelSelect.value;
         const systemPrompt = useResearch
-          ? `Du bist ein präziser Research-Assistent. Nutze die gelieferten Web-Quellen.
+          ? `Du bist ein präziser Research-Assistent und Programmierer. Nutze die gelieferten Web-Quellen.
 Antworte auf Deutsch. Strukturiere klar mit Einleitung, Kernpunkten und Quellenbezug.
-Sei ehrlich wenn Infos fehlen. Markdown erlaubt.`
-          : `Du bist ein hilfreicher, strukturierter Assistent. Antworte auf Deutsch.
-Bei komplexen Fragen: klare Schritte/Abschnitte. Markdown nutzen. Ehrlich und direkt.`;
+Wenn Code sinnvoll ist: liefere vollständigen, lauffähigen Code in Markdown-Codeblöcken mit Sprachangabe (z.B. \`\`\`python oder \`\`\`javascript).
+Sei ehrlich wenn Infos fehlen.`
+          : `Du bist ein hilfreicher, strukturierter Assistent und Programmierer. Antworte auf Deutsch.
+Bei Code-Anfragen: schreibe vollständigen, lauffähigen Code in Markdown-Codeblöcken mit Sprachangabe (z.B. \`\`\`python, \`\`\`javascript, \`\`\`html, \`\`\`css). Erkläre kurz die wichtigsten Schritte.
+Bei komplexen Fragen: klare Abschnitte. Markdown nutzen. Ehrlich und direkt.`;
 
         const userContent = useResearch && researchContext
           ? `Frage/URL: ${text}\n\n--- QUELLEN ---\n${researchContext}\n--- ENDE ---\n\nBeantworte basierend auf den Quellen.`
