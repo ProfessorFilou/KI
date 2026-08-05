@@ -740,6 +740,56 @@
       transform: translateX(-50%) translateY(0);
     }
 
+
+    .usage-badges {
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+      flex-wrap: wrap;
+    }
+
+    .usage-badge {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      font-size: 0.68rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.55rem;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .usage-badge strong {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    .usage-badge.low strong { color: var(--warning); }
+    .usage-badge.critical strong { color: var(--danger); }
+
+    .usage-badge .dot-fc {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--research);
+    }
+    .usage-badge .dot-gq {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--accent);
+    }
+
+    @media (max-width: 520px) {
+      .usage-badges { display: none; }
+      .usage-badges.mobile-show {
+        display: flex;
+        width: 100%;
+        justify-content: center;
+        padding: 0.35rem 0 0;
+        order: 10;
+      }
+    }
+
     /* Mobile */
     @media (max-width: 520px) {
       header { padding: 0 0.65rem; }
@@ -762,6 +812,16 @@
         </svg>
       </div>
       <span>Structured AI</span>
+    </div>
+    <div class="usage-badges" id="usageBadges">
+      <div class="usage-badge" id="fcBadge" title="Firecrawl Credits">
+        <span class="dot-fc"></span>
+        FC <strong id="fcCredits">–</strong>
+      </div>
+      <div class="usage-badge" id="gqBadge" title="Groq Remaining Requests (heute)">
+        <span class="dot-gq"></span>
+        GQ <strong id="gqReqs">–</strong>
+      </div>
     </div>
     <div class="header-actions">
       <select class="model-select" id="modelSelect" title="Modell wählen">
@@ -854,6 +914,50 @@
     const modelSelect = $("modelSelect");
     const inputBox = $("inputBox");
     const toastEl = $("toast");
+
+
+    // ========== USAGE / CREDITS ==========
+    const fcCreditsEl = $("fcCredits");
+    const gqReqsEl = $("gqReqs");
+    const fcBadge = $("fcBadge");
+    const gqBadge = $("gqBadge");
+
+    async function fetchFirecrawlCredits() {
+      try {
+        const res = await fetch("https://api.firecrawl.dev/v1/team/credit-usage", {
+          headers: { "Authorization": `Bearer ${FIRECRAWL_API_KEY}` }
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        const remaining = json.data?.remaining_credits ?? json.data?.remainingCredits;
+        const plan = json.data?.plan_credits ?? json.data?.planCredits;
+        if (remaining != null) {
+          fcCreditsEl.textContent = plan != null ? `${remaining}/${plan}` : remaining;
+          fcBadge.classList.remove("low", "critical");
+          if (plan && remaining / plan < 0.1) fcBadge.classList.add("critical");
+          else if (plan && remaining / plan < 0.25) fcBadge.classList.add("low");
+        }
+      } catch (e) {
+        console.warn("FC credits fetch failed", e);
+      }
+    }
+
+    function updateGroqFromHeaders(headers) {
+      const remaining = headers.get("x-ratelimit-remaining-requests");
+      const limit = headers.get("x-ratelimit-limit-requests");
+      if (remaining != null) {
+        gqReqsEl.textContent = limit ? `${remaining}/${limit}` : remaining;
+        gqBadge.classList.remove("low", "critical");
+        const r = parseInt(remaining, 10);
+        const l = parseInt(limit || "1", 10);
+        if (r / l < 0.1) gqBadge.classList.add("critical");
+        else if (r / l < 0.25) gqBadge.classList.add("low");
+      }
+    }
+
+    // Initial + every 2 min
+    fetchFirecrawlCredits();
+    setInterval(fetchFirecrawlCredits, 120000);
 
     let history = JSON.parse(localStorage.getItem("sai_history") || "[]");
     let researchMode = false;
@@ -1252,6 +1356,7 @@ Bei komplexen Fragen: klare Schritte/Abschnitte. Markdown nutzen. Ehrlich und di
           throw new Error(`Groq ${res.status}: ${err.slice(0, 200)}`);
         }
 
+        updateGroqFromHeaders(res.headers);
         hideLoader();
 
         const { bubble, wrap } = addMessage("assistant", "", sources.length ? sources : null, useResearch ? thinking : null, false);
@@ -1310,6 +1415,7 @@ Bei komplexen Fragen: klare Schritte/Abschnitte. Markdown nutzen. Ehrlich und di
         }
 
         history.push({ role: "assistant", content: full, sources: sources.length ? sources : null, thinking: useResearch ? thinking : null });
+        if (useResearch) fetchFirecrawlCredits();
         saveHistory();
       } catch (err) {
         hideLoader();
