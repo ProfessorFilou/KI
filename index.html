@@ -718,33 +718,76 @@
 
     /* Vertical step path */
     .step-path {
-      margin: 0.15rem 0 0.4rem 42px;
+      margin: 0.2rem 0 0.35rem 40px;
       display: flex;
       flex-direction: column;
       gap: 0;
       position: relative;
+      padding-left: 0;
+    }
+
+    /* continuous rail behind all steps */
+    .step-path::before {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 10px;
+      bottom: 14px;
+      width: 2px;
+      background: color-mix(in srgb, var(--text) 8%, transparent);
+      border-radius: 1px;
+      z-index: 0;
+    }
+
+    .step-path::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 10px;
+      width: 2px;
+      height: 0%;
+      background: linear-gradient(
+        to bottom,
+        rgba(255,255,255,0.95),
+        rgba(255,255,255,0.35)
+      );
+      border-radius: 1px;
+      z-index: 0;
+      transition: height 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+      box-shadow: 0 0 8px rgba(255,255,255,0.25);
+    }
+
+    .step-path.fill-1::after { height: 22%; }
+    .step-path.fill-2::after { height: 44%; }
+    .step-path.fill-3::after { height: 66%; }
+    .step-path.fill-4::after { height: 88%; }
+    .step-path.fill-5::after { height: 100%; }
+    .step-path.fill-done::after {
+      height: 100%;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.9), rgba(52,211,153,0.5));
     }
 
     .step-item {
       display: flex;
-      gap: 0.7rem;
+      gap: 0.75rem;
       align-items: flex-start;
       position: relative;
-      padding-bottom: 0.85rem;
+      padding-bottom: 1rem;
       opacity: 0;
-      transform: translateY(-8px);
-      animation: stepReveal 0.4s ease forwards;
+      transform: translateY(-6px);
+      z-index: 1;
     }
 
-    .step-item:last-child { padding-bottom: 0.2rem; }
+    .step-item:last-child { padding-bottom: 0.15rem; }
 
-    .step-item.visible { opacity: 1; transform: translateY(0); }
+    .step-item.visible {
+      animation: stepIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
 
-    @keyframes stepReveal {
+    @keyframes stepIn {
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Vertical path line */
     .step-rail {
       width: 14px;
       flex-shrink: 0;
@@ -755,73 +798,49 @@
     }
 
     .step-dot {
-      width: 10px;
-      height: 10px;
+      width: 12px;
+      height: 12px;
       border-radius: 50%;
-      background: var(--surface-2);
-      border: 2px solid var(--border-strong);
+      background: var(--surface);
+      border: 2px solid color-mix(in srgb, var(--text) 18%, transparent);
       z-index: 2;
-      transition: all 0.35s ease;
       flex-shrink: 0;
+      transition: all 0.45s cubic-bezier(0.34, 1.4, 0.64, 1);
+      box-shadow: 0 0 0 0 transparent;
     }
 
     .step-item.active .step-dot {
-      background: var(--loader-c, var(--accent));
-      border-color: var(--loader-c, var(--accent));
-      box-shadow: 0 0 10px color-mix(in srgb, var(--loader-c, var(--accent)) 50%, transparent);
-      animation: dotPulse 1.2s ease-in-out infinite;
+      background: #fff;
+      border-color: #fff;
+      box-shadow:
+        0 0 0 3px rgba(255,255,255,0.15),
+        0 0 14px rgba(255,255,255,0.45);
+      animation: whitePulse 1.3s ease-in-out infinite;
     }
 
     .step-item.done .step-dot {
-      background: var(--success);
-      border-color: var(--success);
-      box-shadow: 0 0 8px color-mix(in srgb, var(--success) 40%, transparent);
+      background: #fff;
+      border-color: #fff;
+      box-shadow: 0 0 10px rgba(255,255,255,0.35);
+      animation: none;
+      transform: scale(1);
     }
 
-    @keyframes dotPulse {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.25); }
-    }
-
-    /* Path line growing downward */
-    .step-line {
-      width: 2px;
-      flex: 1;
-      min-height: 18px;
-      background: var(--border);
-      border-radius: 1px;
-      position: relative;
-      overflow: hidden;
-      margin-top: 3px;
-    }
-
-    .step-line::after {
+    .step-item.done .step-dot::after {
       content: "";
       position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 0%;
-      background: linear-gradient(to bottom, var(--loader-c, var(--accent)), color-mix(in srgb, var(--loader-c, var(--accent)) 30%, transparent));
-      border-radius: 1px;
-      transition: height 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      /* checkmark via box - simpler: scale */
     }
 
-    .step-dot {
-      transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    @keyframes whitePulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 3px rgba(255,255,255,0.12), 0 0 12px rgba(255,255,255,0.4); }
+      50% { transform: scale(1.15); box-shadow: 0 0 0 5px rgba(255,255,255,0.08), 0 0 18px rgba(255,255,255,0.55); }
     }
 
-
-    .step-item.active .step-line::after,
-    .step-item.done .step-line::after {
-      height: 100%;
+    /* hide per-item lines - use continuous path instead */
+    .step-line {
+      display: none;
     }
-
-    .step-item.done .step-line::after {
-      background: linear-gradient(to bottom, var(--success), color-mix(in srgb, var(--success) 30%, transparent));
-    }
-
-    .step-item:last-child .step-line { display: none; }
 
     .step-content {
       flex: 1;
@@ -830,39 +849,46 @@
     }
 
     .step-title {
-      font-size: 0.8rem;
+      font-size: 0.82rem;
       font-weight: 600;
-      color: var(--text-muted);
-      transition: color 0.3s;
+      color: color-mix(in srgb, var(--text) 35%, transparent);
+      letter-spacing: -0.01em;
+      transition: color 0.35s ease, text-shadow 0.35s ease;
     }
 
     .step-item.active .step-title {
-      color: var(--loader-c, var(--accent));
+      color: #fff;
+      text-shadow: 0 0 20px rgba(255,255,255,0.25);
     }
 
     .step-item.done .step-title {
-      color: var(--success);
+      color: color-mix(in srgb, #fff 75%, var(--text-muted));
     }
 
     .step-sub {
       font-size: 0.72rem;
       color: var(--text-muted);
-      margin-top: 0.1rem;
+      margin-top: 0.12rem;
       opacity: 0;
       max-height: 0;
       overflow: hidden;
-      transition: all 0.3s ease;
+      transition: opacity 0.4s ease, max-height 0.4s ease;
     }
 
-    .step-item.active .step-sub,
-    .step-item.done .step-sub {
+    .step-item.active .step-sub {
       opacity: 1;
-      max-height: 40px;
+      max-height: 48px;
+      color: color-mix(in srgb, #fff 55%, var(--text-muted));
+    }
+
+    .step-item.done .step-sub {
+      opacity: 0.55;
+      max-height: 48px;
     }
 
     /* Live sources under path */
     .live-sources {
-      margin: 0.4rem 0 0 42px;
+      margin: 0.45rem 0 0 40px;
       display: flex;
       flex-direction: column;
       gap: 0.3rem;
@@ -1349,39 +1375,106 @@
       }
     }
 
-    function updateGroqFromHeaders(headers) {
-      const remReqs = headers.get("x-ratelimit-remaining-requests");
-      const limReqs = headers.get("x-ratelimit-limit-requests");
-      const resetReqs = headers.get("x-ratelimit-reset-requests");
-      const remTok = headers.get("x-ratelimit-remaining-tokens");
-      const limTok = headers.get("x-ratelimit-limit-tokens");
-      const resetTok = headers.get("x-ratelimit-reset-tokens");
+    // Session-local Groq counter (headers often blocked by CORS in browser)
+    let gqSession = { calls: 0, lastOk: null, lastErr: null, headersOk: false };
 
-      usageState.gq = {
-        remainingReqs: remReqs != null ? parseInt(remReqs, 10) : usageState.gq.remainingReqs,
-        limitReqs: limReqs != null ? parseInt(limReqs, 10) : usageState.gq.limitReqs,
-        resetReqs: parseGroqReset(resetReqs) || usageState.gq.resetReqs,
-        remainingTokens: remTok != null ? parseInt(remTok, 10) : usageState.gq.remainingTokens,
-        limitTokens: limTok != null ? parseInt(limTok, 10) : usageState.gq.limitTokens,
-        resetTokens: parseGroqReset(resetTok) || usageState.gq.resetTokens,
-        updatedAt: Date.now()
+    function updateGroqBadgeUI() {
+      if (!gqReqsEl) return;
+      if (usageState.gq.remainingReqs != null) {
+        const r = usageState.gq.remainingReqs;
+        const l = usageState.gq.limitReqs;
+        gqReqsEl.textContent = l != null ? `${r}/${l}` : String(r);
+        gqBadge.classList.remove("low", "critical");
+        if (l && r / l < 0.1) gqBadge.classList.add("critical");
+        else if (l && r / l < 0.25) gqBadge.classList.add("low");
+      } else {
+        // Fallback: show session stats
+        gqReqsEl.textContent = gqSession.calls > 0
+          ? `${gqSession.calls}✓`
+          : "ok";
+        gqBadge.classList.remove("low", "critical");
+      }
+      const gqResetEl = $("gqReset");
+      if (gqResetEl) {
+        if (usageState.gq.resetReqs) {
+          gqResetEl.textContent = "· " + formatCountdown(usageState.gq.resetReqs);
+        } else if (gqSession.lastOk) {
+          gqResetEl.textContent = "· live";
+          gqResetEl.title = "Rate-Limit-Header im Browser oft blockiert (CORS). Session-Calls: " + gqSession.calls;
+        } else {
+          gqResetEl.textContent = "";
+        }
+      }
+    }
+
+    function updateGroqFromHeaders(headers) {
+      // Try read CORS-exposed headers (may all be null in browser)
+      const get = (name) => {
+        try { return headers.get(name) || headers.get(name.toLowerCase()); }
+        catch { return null; }
       };
+      const remReqs = get("x-ratelimit-remaining-requests");
+      const limReqs = get("x-ratelimit-limit-requests");
+      const resetReqs = get("x-ratelimit-reset-requests");
+      const remTok = get("x-ratelimit-remaining-tokens");
+      const limTok = get("x-ratelimit-limit-tokens");
+      const resetTok = get("x-ratelimit-reset-tokens");
+
+      gqSession.calls += 1;
+      gqSession.lastOk = Date.now();
 
       if (remReqs != null) {
-        gqReqsEl.textContent = limReqs ? `${remReqs}/${limReqs}` : remReqs;
-        gqBadge.classList.remove("low", "critical");
-        const r = parseInt(remReqs, 10);
-        const l = parseInt(limReqs || "1", 10);
-        if (r / l < 0.1) gqBadge.classList.add("critical");
-        else if (r / l < 0.25) gqBadge.classList.add("low");
+        gqSession.headersOk = true;
+        usageState.gq.remainingReqs = parseInt(remReqs, 10);
+        if (limReqs != null) usageState.gq.limitReqs = parseInt(limReqs, 10);
+        usageState.gq.resetReqs = parseGroqReset(resetReqs) || usageState.gq.resetReqs;
+        if (remTok != null) usageState.gq.remainingTokens = parseInt(remTok, 10);
+        if (limTok != null) usageState.gq.limitTokens = parseInt(limTok, 10);
+        usageState.gq.resetTokens = parseGroqReset(resetTok) || usageState.gq.resetTokens;
+        usageState.gq.updatedAt = Date.now();
       }
+      updateGroqBadgeUI();
+      renderUsageDetail();
+    }
 
-      const gqResetEl = $("gqReset");
-      if (gqResetEl && usageState.gq.resetReqs) {
-        gqResetEl.textContent = "· " + formatCountdown(usageState.gq.resetReqs);
+    // Probe Groq once on load (no stream) to confirm API + try headers
+    async function probeGroq() {
+      try {
+        const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${GROQ_API_KEY}`
+          },
+          body: JSON.stringify({
+            model: "llama-3.1-8b-instant",
+            messages: [{ role: "user", content: "1" }],
+            max_tokens: 1
+          })
+        });
+        if (res.ok) {
+          updateGroqFromHeaders(res.headers);
+          if (!gqSession.headersOk && gqReqsEl) {
+            gqReqsEl.textContent = "aktiv";
+            const gqResetEl = $("gqReset");
+            if (gqResetEl) {
+              gqResetEl.textContent = "· ok";
+              gqResetEl.title = "API erreichbar. Genaue Rest-Limits sind im Browser oft nicht lesbar (CORS).";
+            }
+          }
+        } else {
+          const t = await res.text();
+          gqSession.lastErr = t.slice(0, 120);
+          if (gqReqsEl) gqReqsEl.textContent = "err";
+          gqBadge.classList.add("critical");
+        }
+      } catch (e) {
+        if (gqReqsEl) gqReqsEl.textContent = "offline";
+        gqBadge.classList.add("critical");
       }
       renderUsageDetail();
     }
+    setTimeout(probeGroq, 1400);
 
     function renderUsageDetail() {
       const el = $("usageDetail");
@@ -1396,11 +1489,13 @@
         <div class="row"><span>Relativ</span><strong>${fc.periodEnd ? formatRelative(fc.periodEnd) : "–"}</strong></div>
         <div class="divider"></div>
         <h4>Groq</h4>
-        <div class="row"><span>Requests übrig</span><strong>${gq.remainingReqs ?? "–"} / ${gq.limitReqs ?? "–"}</strong></div>
+        <div class="row"><span>Status</span><strong>${gqSession.lastErr ? "Fehler" : (gqSession.lastOk ? "erreichbar" : "…")}</strong></div>
+        <div class="row"><span>Session-Calls</span><strong>${gqSession.calls}</strong></div>
+        <div class="row"><span>Requests übrig</span><strong>${gq.remainingReqs != null ? gq.remainingReqs + " / " + (gq.limitReqs ?? "?") : "im Browser nicht lesbar"}</strong></div>
         <div class="row"><span>Req-Reset</span><strong>${gq.resetReqs ? formatCountdown(gq.resetReqs) : "–"}</strong></div>
-        <div class="row"><span>Tokens übrig</span><strong>${gq.remainingTokens ?? "–"} / ${gq.limitTokens ?? "–"}</strong></div>
+        <div class="row"><span>Tokens übrig</span><strong>${gq.remainingTokens != null ? gq.remainingTokens + " / " + (gq.limitTokens ?? "?") : "–"}</strong></div>
         <div class="row"><span>Token-Reset</span><strong>${gq.resetTokens ? formatCountdown(gq.resetTokens) : "–"}</strong></div>
-        <div class="row" style="margin-top:0.35rem;font-size:0.65rem;opacity:0.7"><span>Live aus API-Headern / Credit-Endpoint</span></div>
+        <div class="row" style="margin-top:0.35rem;font-size:0.65rem;opacity:0.7"><span>${gqSession.headersOk ? "Header gelesen" : "CORS blockiert oft x-ratelimit-* · FC-Credits kommen vom API-Endpoint"}</span></div>
       `;
     }
 
@@ -1442,20 +1537,21 @@
     let phaseTimer;
 
     const thinkPhases = [
-      { t: "Denke nach", s: "Analysiere Anfrage…" },
-      { t: "Strukturiere", s: "Baue Abschnitte auf…" },
-      { t: "Formuliere", s: "Schreibe die Antwort…" },
-      { t: "Prüfe", s: "Kontrolliere Logik & Stil…" }
+      { t: "Denke nach", s: "Analysiere deine Anfrage…", ms: 900 },
+      { t: "Strukturiere", s: "Baue klare Abschnitte…", ms: 1400 },
+      { t: "Formuliere", s: "Schreibe die Antwort…", ms: 1100 },
+      { t: "Prüfe", s: "Feinschliff & Logik…", ms: 800 }
     ];
     const researchPhases = [
-      { t: "Plane", s: "Erstelle Recherche-Plan…" },
-      { t: "Suche", s: "Durchsuche das Web…" },
-      { t: "Scrape", s: "Lade Seiteninhalte…" },
-      { t: "Extrahiere", s: "Hole relevante Infos…" },
-      { t: "Synthetisiere", s: "Verbinde Quellen…" }
+      { t: "Plane", s: "Recherche-Strategie…", ms: 700 },
+      { t: "Suche", s: "Web durchsuchen…", ms: 1600 },
+      { t: "Scrape", s: "Seiten laden…", ms: 1800 },
+      { t: "Extrahiere", s: "Kerninfos filtern…", ms: 1200 },
+      { t: "Synthetisiere", s: "Quellen verbinden…", ms: 1000 }
     ];
     let phases = thinkPhases;
     let stepEls = [];
+    let stepTimer = null;
 
     // Restore history on load
     if (history.length) {
@@ -1564,15 +1660,17 @@
       liveSources.innerHTML = "";
       phases = isResearch ? researchPhases : thinkPhases;
       phaseIdx = 0;
+      clearTimeout(stepTimer);
+      clearInterval(phaseTimer);
 
-      // Build step path
       const path = $("stepPath");
       path.innerHTML = "";
+      path.className = "step-path";
       stepEls = [];
+
       phases.forEach((p, i) => {
         const item = document.createElement("div");
         item.className = "step-item";
-        item.style.animationDelay = (i * 0.12) + "s";
         item.innerHTML = `
           <div class="step-rail">
             <div class="step-dot"></div>
@@ -1584,28 +1682,33 @@
           </div>`;
         path.appendChild(item);
         stepEls.push(item);
-        // staggered reveal
-        setTimeout(() => item.classList.add("visible"), 50 + i * 100);
+        setTimeout(() => item.classList.add("visible"), 80 + i * 140);
       });
 
-      // Activate first step
-      setTimeout(() => activateStep(0), 200);
+      setTimeout(() => runStep(0), 280);
+    }
 
-      phaseTimer = setInterval(() => {
-        // mark current done, advance
-        if (phaseIdx < stepEls.length) {
-          stepEls[phaseIdx].classList.remove("active");
-          stepEls[phaseIdx].classList.add("done");
+    function runStep(idx) {
+      if (idx >= phases.length) {
+        // stay on last until hideLoader
+        const path = $("stepPath");
+        if (path) path.classList.add("fill-" + phases.length);
+        return;
+      }
+      phaseIdx = idx;
+      activateStep(idx);
+      const path = $("stepPath");
+      if (path) {
+        path.className = "step-path fill-" + (idx + 1);
+      }
+      const duration = phases[idx].ms || 1000;
+      stepTimer = setTimeout(() => {
+        if (stepEls[idx]) {
+          stepEls[idx].classList.remove("active");
+          stepEls[idx].classList.add("done");
         }
-        phaseIdx++;
-        if (phaseIdx < phases.length) {
-          activateStep(phaseIdx);
-        } else {
-          // loop last feeling - stay on last or restart subtle
-          phaseIdx = phases.length - 1;
-          activateStep(phaseIdx);
-        }
-      }, 1400);
+        runStep(idx + 1);
+      }, duration);
     }
 
     function activateStep(idx) {
@@ -1616,23 +1719,30 @@
         } else if (i === idx) {
           el.classList.add("active");
           el.classList.remove("done");
+        } else {
+          el.classList.remove("active", "done");
         }
       });
     }
 
     function hideLoader() {
-      // mark all done for satisfying finish
+      clearTimeout(stepTimer);
+      clearInterval(phaseTimer);
+      const path = $("stepPath");
+      if (path) path.classList.add("fill-done");
       stepEls.forEach(el => {
         el.classList.remove("active");
         el.classList.add("done");
       });
       setTimeout(() => {
         loader.classList.remove("active");
-        clearInterval(phaseTimer);
         liveSources.innerHTML = "";
-        $("stepPath").innerHTML = "";
+        if (path) {
+          path.innerHTML = "";
+          path.className = "step-path";
+        }
         stepEls = [];
-      }, 350);
+      }, 420);
     }
 
     function addLiveSource(title, url) {
