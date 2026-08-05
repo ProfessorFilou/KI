@@ -1332,7 +1332,7 @@
     </div>
     <div class="chat-list" id="chatList"></div>
     <div class="sidebar-foot">
-      <div id="limitText">Tageslimit: –</div>
+      <div id="limitText">Nachrichtenlimit: –</div>
       <div class="limit-bar" id="limitBar"><span id="limitFill" style="width:0%"></span></div>
     </div>
   </aside>
@@ -1568,6 +1568,8 @@
           fcResetEl.title = "Reset: " + formatDateDE(periodEnd);
         }
         renderUsageDetail();
+        // Sync soft message limit with API billing period
+        if (typeof updateLimitUI === "function") updateLimitUI();
       } catch (e) {
         console.warn("FC credits fetch failed", e);
       }
@@ -1697,7 +1699,7 @@
       `;
     }
 
-    // Live countdown tick every second for Groq reset display
+    // Live countdown tick every second for Groq reset display + limit hint
     setInterval(() => {
       const gqResetEl = $("gqReset");
       if (gqResetEl && usageState.gq.resetReqs) {
@@ -1708,6 +1710,8 @@
         fcResetEl.textContent = "· " + formatRelative(usageState.fc.periodEnd);
       }
       if ($("usageDetail")?.classList.contains("open")) renderUsageDetail();
+      // Keep "Reset in Xd" in sidebar limit text in sync
+      if (typeof updateLimitUI === "function" && usageState.fc?.periodEnd) updateLimitUI();
     }, 1000);
 
     // Click badges to open detail
@@ -1731,43 +1735,71 @@
 
 
     // ========== MULTI-CHAT + LIMITS + ABORT ==========
-    // Soft daily limit (sensible default for free-tier UX):
-    // ~80 user messages / day ≈ moderate use without burning API quotas.
-    // Resets at local midnight. Not a hard server limit — client-side soft gate.
-    const DAILY_MSG_LIMIT = 80;
+    // Soft message limit (client-side). Resets together with the Firecrawl API
+    // billing period (usageState.fc.periodEnd). Fallback: calendar month if API
+    // period is not yet known.
+    const MSG_LIMIT = 80;
     const STORAGE_CHATS = "sai_chats_v2";
     const STORAGE_ACTIVE = "sai_active_chat";
-    const STORAGE_USAGE = "sai_daily_usage";
+    const STORAGE_USAGE = "sai_usage_api_v1";
 
     let abortController = null;
     let isStreaming = false;
     let lastUserText = null;
 
-    function todayKey() {
+    function fallbackPeriodKey() {
       const d = new Date();
-      return d.getFullYear() + "-" + String(d.getMonth()+1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+      return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
     }
 
-    function loadDailyUsage() {
+    function currentPeriodKey() {
+      // Prefer Firecrawl billing period end — resets with API credits
+      const pe = usageState.fc?.periodEnd;
+      if (pe) return String(pe);
+      return "fallback:" + fallbackPeriodKey();
+    }
+
+    function loadUsage() {
+      const key = currentPeriodKey();
       try {
         const u = JSON.parse(localStorage.getItem(STORAGE_USAGE) || "{}");
-        if (u.day !== todayKey()) return { day: todayKey(), msgs: 0, tokensEst: 0 };
+        let needReset = u.periodKey !== key;
+        if (!needReset && u.periodKey && !String(u.periodKey).startsWith("fallback:")) {
+          const endMs = new Date(u.periodKey).getTime();
+          if (!isNaN(endMs) && endMs <= Date.now()) needReset = true;
+        }
+        if (needReset) {
+          const fresh = { periodKey: key, msgs: 0, tokensEst: 0 };
+          localStorage.setItem(STORAGE_USAGE, JSON.stringify(fresh));
+          return fresh;
+        }
         return u;
-      } catch { return { day: todayKey(), msgs: 0, tokensEst: 0 }; }
+      } catch {
+        const fresh = { periodKey: key, msgs: 0, tokensEst: 0 };
+        localStorage.setItem(STORAGE_USAGE, JSON.stringify(fresh));
+        return fresh;
+      }
     }
 
-    function saveDailyUsage(u) {
+    function saveUsage(u) {
       localStorage.setItem(STORAGE_USAGE, JSON.stringify(u));
       updateLimitUI();
     }
 
     function updateLimitUI() {
-      const u = loadDailyUsage();
-      const pct = Math.min(100, (u.msgs / DAILY_MSG_LIMIT) * 100);
+      const u = loadUsage();
+      const pct = Math.min(100, (u.msgs / MSG_LIMIT) * 100);
       const text = $("limitText");
       const fill = $("limitFill");
       const bar = $("limitBar");
-      if (text) text.textContent = `Heute: ${u.msgs} / ${DAILY_MSG_LIMIT} Nachrichten`;
+      const pe = usageState.fc?.periodEnd;
+      let resetHint = "";
+      if (pe) {
+        resetHint = " · Reset " + formatRelative(pe);
+      } else {
+        resetHint = " · mit API-Limit";
+      }
+      if (text) text.textContent = `Nachrichten: ${u.msgs} / ${MSG_LIMIT}${resetHint}`;
       if (fill) fill.style.width = pct + "%";
       if (bar) {
         bar.classList.toggle("near", pct >= 75 && pct < 100);
@@ -1776,15 +1808,16 @@
     }
 
     function canSend() {
-      const u = loadDailyUsage();
-      return u.msgs < DAILY_MSG_LIMIT;
+      const u = loadUsage();
+      return u.msgs < MSG_LIMIT;
     }
 
     function recordSend(tokenEst = 0) {
-      const u = loadDailyUsage();
+      const u = loadUsage();
+      u.periodKey = currentPeriodKey();
       u.msgs += 1;
       u.tokensEst = (u.tokensEst || 0) + tokenEst;
-      saveDailyUsage(u);
+      saveUsage(u);
     }
 
     function loadChats() {
@@ -2357,7 +2390,9 @@
       if (!text || sendBtn.disabled) return;
 
       if (!opts.skipLimit && !canSend()) {
-        showToast("Tageslimit erreicht (" + DAILY_MSG_LIMIT + " Nachrichten). Reset um Mitternacht.");
+        const pe = usageState.fc?.periodEnd;
+        const when = pe ? (" Reset " + formatRelative(pe) + ".") : " Reset mit dem API-Limit.";
+        showToast("Nachrichtenlimit erreicht (" + MSG_LIMIT + ")." + when);
         return;
       }
 
