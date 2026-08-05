@@ -481,154 +481,240 @@
       background: var(--surface-2);
     }
 
-    /* ========== LOADER ========== */
+
+    /* ========== LOADER IN LOGO + STEP PATH ========== */
     .loader-container {
       display: none;
-      padding: 0.4rem 0 0.2rem;
-      animation: fadeUp 0.25s ease;
+      padding: 0.25rem 0 0.5rem;
+      animation: fadeUp 0.3s ease;
     }
 
     .loader-container.active { display: block; }
 
-    .loader-card {
-      display: flex;
-      align-items: center;
-      gap: 0.85rem;
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 0.85rem 1rem;
+    /* Avatar becomes the loader */
+    .msg.loading .avatar.ai {
       position: relative;
-      overflow: hidden;
+      overflow: visible;
+      background: transparent;
+      box-shadow: none;
+      border: none;
     }
 
-    .loader-card::before {
-      content: "";
-      position: absolute;
-      inset: -1px;
-      border-radius: inherit;
-      padding: 1px;
-      background: linear-gradient(120deg, transparent 20%, var(--loader-c, var(--accent)), transparent 80%);
-      background-size: 200% 100%;
-      -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-      -webkit-mask-composite: xor;
-      mask-composite: exclude;
-      animation: borderMove 2s linear infinite;
-      opacity: 0.65;
-    }
-
-    .loader-card.researching { --loader-c: var(--research); }
-
-    @keyframes borderMove {
-      0% { background-position: 200% 0; }
-      100% { background-position: -200% 0; }
-    }
-
-    .loader-core {
+    .msg.loading .avatar.ai .logo-core {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, var(--accent), #6366f1);
+      display: grid;
+      place-items: center;
       position: relative;
-      width: 38px;
-      height: 38px;
-      flex-shrink: 0;
+      z-index: 2;
+      box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 40%, transparent);
+      animation: logoPulse 1.4s ease-in-out infinite;
     }
 
-    .orbit {
+    .msg.loading .avatar.ai .logo-core svg {
+      width: 14px;
+      height: 14px;
+      color: white;
+    }
+
+    .msg.loading .avatar.ai .orbit-ring {
       position: absolute;
-      inset: 0;
       border-radius: 50%;
       border: 1.5px solid transparent;
       border-top-color: var(--loader-c, var(--accent));
-      animation: spin 1.1s linear infinite;
+      animation: spin 1s linear infinite;
+      z-index: 1;
     }
 
-    .orbit:nth-child(2) {
-      inset: 5px;
-      border-top-color: color-mix(in srgb, var(--loader-c, var(--accent)) 75%, white);
-      animation-duration: 0.75s;
+    .msg.loading .avatar.ai .orbit-ring:nth-child(1) {
+      inset: -6px;
+      border-top-color: var(--loader-c, var(--accent));
+      animation-duration: 1.1s;
+    }
+
+    .msg.loading .avatar.ai .orbit-ring:nth-child(2) {
+      inset: -11px;
+      border-top-color: color-mix(in srgb, var(--loader-c, var(--accent)) 70%, white);
+      animation-duration: 0.8s;
       animation-direction: reverse;
     }
 
-    .orbit:nth-child(3) {
-      inset: 9px;
-      border-top-color: color-mix(in srgb, var(--loader-c, var(--accent)) 50%, white);
-      animation-duration: 1.35s;
+    .msg.loading .avatar.ai .orbit-ring:nth-child(3) {
+      inset: -16px;
+      border-top-color: color-mix(in srgb, var(--loader-c, var(--accent)) 45%, white);
+      animation-duration: 1.4s;
+      opacity: 0.7;
     }
 
-    .core-dot {
-      position: absolute;
-      top: 50%; left: 50%;
-      width: 7px; height: 7px;
-      margin: -3.5px 0 0 -3.5px;
-      border-radius: 50%;
-      background: var(--loader-c, var(--accent));
-      box-shadow: 0 0 10px var(--loader-c, var(--accent));
-      animation: corePulse 1.5s ease-in-out infinite;
+    .msg.loading.researching .avatar.ai .logo-core {
+      background: linear-gradient(135deg, var(--research), #06b6d4);
+      box-shadow: 0 0 16px color-mix(in srgb, var(--research) 40%, transparent);
+    }
+
+    .msg.loading.researching { --loader-c: var(--research); }
+
+    @keyframes logoPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.08); }
     }
 
     @keyframes spin { to { transform: rotate(360deg); } }
-    @keyframes corePulse {
-      0%, 100% { transform: scale(1); opacity: 1; }
-      50% { transform: scale(1.3); opacity: 0.7; }
+
+    /* Vertical step path */
+    .step-path {
+      margin: 0.15rem 0 0.4rem 42px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      position: relative;
     }
 
-    .loader-info { flex: 1; min-width: 0; }
-
-    .loader-title {
-      font-size: 0.82rem;
-      font-weight: 500;
+    .step-item {
+      display: flex;
+      gap: 0.7rem;
+      align-items: flex-start;
+      position: relative;
+      padding-bottom: 0.85rem;
+      opacity: 0;
+      transform: translateY(-8px);
+      animation: stepReveal 0.4s ease forwards;
     }
 
-    .loader-title .phase {
-      color: var(--loader-c, var(--accent));
-      font-weight: 600;
-    }
+    .step-item:last-child { padding-bottom: 0.2rem; }
 
-    .loader-sub {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      margin-top: 0.15rem;
-      height: 1em;
-      overflow: hidden;
-    }
+    .step-item.visible { opacity: 1; transform: translateY(0); }
 
-    .loader-sub span {
-      display: inline-block;
-      animation: textSlide 0.3s ease;
-    }
-
-    @keyframes textSlide {
-      from { opacity: 0; transform: translateY(5px); }
+    @keyframes stepReveal {
       to { opacity: 1; transform: translateY(0); }
     }
 
-    .loader-progress {
+    /* Vertical path line */
+    .step-rail {
+      width: 14px;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .step-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--surface-2);
+      border: 2px solid var(--border-strong);
+      z-index: 2;
+      transition: all 0.35s ease;
+      flex-shrink: 0;
+    }
+
+    .step-item.active .step-dot {
+      background: var(--loader-c, var(--accent));
+      border-color: var(--loader-c, var(--accent));
+      box-shadow: 0 0 10px color-mix(in srgb, var(--loader-c, var(--accent)) 50%, transparent);
+      animation: dotPulse 1.2s ease-in-out infinite;
+    }
+
+    .step-item.done .step-dot {
+      background: var(--success);
+      border-color: var(--success);
+      box-shadow: 0 0 8px color-mix(in srgb, var(--success) 40%, transparent);
+    }
+
+    @keyframes dotPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.25); }
+    }
+
+    /* Path line growing downward */
+    .step-line {
+      width: 2px;
+      flex: 1;
+      min-height: 18px;
+      background: var(--border);
+      border-radius: 1px;
+      position: relative;
+      overflow: hidden;
+      margin-top: 3px;
+    }
+
+    .step-line::after {
+      content: "";
       position: absolute;
-      bottom: 0; left: 0;
-      height: 2px;
-      width: 30%;
-      background: linear-gradient(90deg, transparent, var(--loader-c, var(--accent)), transparent);
-      animation: progressSweep 1.7s ease-in-out infinite;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 0%;
+      background: linear-gradient(to bottom, var(--loader-c, var(--accent)), color-mix(in srgb, var(--loader-c, var(--accent)) 40%, transparent));
+      border-radius: 1px;
+      transition: height 0.5s ease;
     }
 
-    @keyframes progressSweep {
-      0% { left: -30%; }
-      100% { left: 100%; }
+    .step-item.active .step-line::after,
+    .step-item.done .step-line::after {
+      height: 100%;
     }
 
-    /* Streaming sources under loader */
+    .step-item.done .step-line::after {
+      background: linear-gradient(to bottom, var(--success), color-mix(in srgb, var(--success) 30%, transparent));
+    }
+
+    .step-item:last-child .step-line { display: none; }
+
+    .step-content {
+      flex: 1;
+      min-width: 0;
+      padding-top: 0;
+    }
+
+    .step-title {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: color 0.3s;
+    }
+
+    .step-item.active .step-title {
+      color: var(--loader-c, var(--accent));
+    }
+
+    .step-item.done .step-title {
+      color: var(--success);
+    }
+
+    .step-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.1rem;
+      opacity: 0;
+      max-height: 0;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    .step-item.active .step-sub,
+    .step-item.done .step-sub {
+      opacity: 1;
+      max-height: 40px;
+    }
+
+    /* Live sources under path */
     .live-sources {
+      margin: 0.4rem 0 0 42px;
       display: flex;
       flex-direction: column;
       gap: 0.3rem;
-      margin-top: 0.5rem;
-      max-height: 120px;
+      max-height: 110px;
       overflow-y: auto;
     }
 
     .live-source {
       font-size: 0.7rem;
       color: var(--text-muted);
-      padding: 0.3rem 0.5rem;
+      padding: 0.3rem 0.55rem;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 8px;
@@ -639,6 +725,9 @@
     }
 
     .live-source strong { color: var(--research); font-weight: 500; }
+
+    /* Hide old loader card styles if any remnants */
+    .loader-card { display: none !important; }
 
     /* ========== INPUT ========== */
     .input-area {
@@ -863,20 +952,23 @@
     </div>
 
     <div class="loader-container" id="loader">
-      <div class="loader-card" id="loaderCard">
-        <div class="loader-core">
-          <div class="orbit"></div>
-          <div class="orbit"></div>
-          <div class="orbit"></div>
-          <div class="core-dot"></div>
+      <!-- AI message shell with animated logo + step path -->
+      <div class="msg loading" id="loaderMsg">
+        <div class="avatar ai" id="loaderAvatar">
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring"></div>
+          <div class="orbit-ring"></div>
+          <div class="logo-core">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>
+            </svg>
+          </div>
         </div>
-        <div class="loader-info">
-          <div class="loader-title"><span class="phase" id="loaderPhase">Denke nach</span></div>
-          <div class="loader-sub"><span id="loaderSub">Analysiere…</span></div>
+        <div class="bubble-wrap">
+          <div class="step-path" id="stepPath"></div>
+          <div class="live-sources" id="liveSources"></div>
         </div>
-        <div class="loader-progress"></div>
       </div>
-      <div class="live-sources" id="liveSources"></div>
     </div>
 
     <div class="input-area">
@@ -904,10 +996,7 @@
     const promptEl = $("prompt");
     const sendBtn = $("send");
     const loader = $("loader");
-    const loaderCard = $("loaderCard");
-    const loaderPhase = $("loaderPhase");
-    const loaderSub = $("loaderSub");
-    const liveSources = $("liveSources");
+                const liveSources = $("liveSources");
     const researchBtn = $("researchBtn");
     const themeBtn = $("themeBtn");
     const clearBtn = $("clearBtn");
@@ -966,9 +1055,9 @@
 
     const thinkPhases = [
       { t: "Denke nach", s: "Analysiere Anfrage…" },
-      { t: "Strukturiere", s: "Baue Abschnitte…" },
-      { t: "Formuliere", s: "Schreibe Antwort…" },
-      { t: "Prüfe", s: "Kontrolliere Logik…" }
+      { t: "Strukturiere", s: "Baue Abschnitte auf…" },
+      { t: "Formuliere", s: "Schreibe die Antwort…" },
+      { t: "Prüfe", s: "Kontrolliere Logik & Stil…" }
     ];
     const researchPhases = [
       { t: "Plane", s: "Erstelle Recherche-Plan…" },
@@ -978,6 +1067,7 @@
       { t: "Synthetisiere", s: "Verbinde Quellen…" }
     ];
     let phases = thinkPhases;
+    let stepEls = [];
 
     // Restore history on load
     if (history.length) {
@@ -1081,30 +1171,80 @@
 
     function showLoader(isResearch) {
       loader.classList.add("active");
-      loaderCard.classList.toggle("researching", isResearch);
+      const loaderMsg = $("loaderMsg");
+      loaderMsg.classList.toggle("researching", isResearch);
       liveSources.innerHTML = "";
       phases = isResearch ? researchPhases : thinkPhases;
       phaseIdx = 0;
-      updatePhase();
+
+      // Build step path
+      const path = $("stepPath");
+      path.innerHTML = "";
+      stepEls = [];
+      phases.forEach((p, i) => {
+        const item = document.createElement("div");
+        item.className = "step-item";
+        item.style.animationDelay = (i * 0.12) + "s";
+        item.innerHTML = `
+          <div class="step-rail">
+            <div class="step-dot"></div>
+            <div class="step-line"></div>
+          </div>
+          <div class="step-content">
+            <div class="step-title">${p.t}</div>
+            <div class="step-sub">${p.s}</div>
+          </div>`;
+        path.appendChild(item);
+        stepEls.push(item);
+        // staggered reveal
+        setTimeout(() => item.classList.add("visible"), 50 + i * 100);
+      });
+
+      // Activate first step
+      setTimeout(() => activateStep(0), 200);
+
       phaseTimer = setInterval(() => {
-        phaseIdx = (phaseIdx + 1) % phases.length;
-        updatePhase();
-      }, 1500);
+        // mark current done, advance
+        if (phaseIdx < stepEls.length) {
+          stepEls[phaseIdx].classList.remove("active");
+          stepEls[phaseIdx].classList.add("done");
+        }
+        phaseIdx++;
+        if (phaseIdx < phases.length) {
+          activateStep(phaseIdx);
+        } else {
+          // loop last feeling - stay on last or restart subtle
+          phaseIdx = phases.length - 1;
+          activateStep(phaseIdx);
+        }
+      }, 1400);
     }
 
-    function updatePhase() {
-      const p = phases[phaseIdx];
-      loaderPhase.textContent = p.t;
-      const span = document.createElement("span");
-      span.textContent = p.s;
-      loaderSub.innerHTML = "";
-      loaderSub.appendChild(span);
+    function activateStep(idx) {
+      stepEls.forEach((el, i) => {
+        if (i < idx) {
+          el.classList.add("done");
+          el.classList.remove("active");
+        } else if (i === idx) {
+          el.classList.add("active");
+          el.classList.remove("done");
+        }
+      });
     }
 
     function hideLoader() {
-      loader.classList.remove("active");
-      clearInterval(phaseTimer);
-      liveSources.innerHTML = "";
+      // mark all done for satisfying finish
+      stepEls.forEach(el => {
+        el.classList.remove("active");
+        el.classList.add("done");
+      });
+      setTimeout(() => {
+        loader.classList.remove("active");
+        clearInterval(phaseTimer);
+        liveSources.innerHTML = "";
+        $("stepPath").innerHTML = "";
+        stepEls = [];
+      }, 350);
     }
 
     function addLiveSource(title, url) {
